@@ -64,12 +64,32 @@ Service Workers). **מדיה (GStreamer)** נשארת דלוקה כברירת ה
 ```
 build.sh                    # כל לוגיקת הבנייה (רץ גם מקומית בקונטיינר)
 .github/workflows/build.yml # קונטיינר → תלויות → הורדה+אימות → build → אריזה → release
+audit-runtime-size.sh       # מדידת ELF לפני/אחרי strip על עותק זמני בלבד
+test-audit-runtime-size.sh  # רגרסיות: מקור ללא שינוי וכישלון מפורש במדידה חלקית
 .gitattributes              # *.sh / *.yml חייבים LF
 ```
 
 `build.sh` מוריד ומאמת sha256 של שני ה-tarballs מ-`wpewebkit.org`, מתקין את
 תלויות הבנייה דרך **הסקריפט הרשמי של WebKit** (`Tools/wpe/install-dependencies`),
 בונה קודם `libwpe` (meson) ואז `WPE WebKit` (cmake/ninja), ומתקין ל-`/opt/wpe-sdk`.
+
+## מדידת פוטנציאל strip
+
+ב-Linux עם `binutils`, כלי GNU הבסיסיים ו-Python 3:
+
+```bash
+bash test-audit-runtime-size.sh
+bash audit-runtime-size.sh /path/to/extracted/wpe-sdk
+```
+
+המדידה מזהה קובצי ELF ומריצה `strip --strip-unneeded` רק על עותק זמני של כל
+קובץ. ה-SDK המקורי והארטיפקטים המפורסמים אינם משתנים. הפלט הוא TSV עם
+סכומים ו-40 הקבצים בעלי החיסכון הגדול ביותר; כישלון strip, כלי חסר, סריקה
+חלקית או SDK ללא ELF מכשילים את המדידה במקום לדווח על חיסכון אפס.
+
+ה-workflow `WPE runtime size audit` מאמת SHA-256 של שני ארטיפקטי ה-release
+`wpe-2.48.7-print-to-pdf` לפני המדידה, על runner מתאים לכל ארכיטקטורה. זהו
+audit בלבד: הוא אינו מפעיל strip על ה-SDK או משנה את ה-runtime שנצרך באוצריא.
 
 ## הרצה
 

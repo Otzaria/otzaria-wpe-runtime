@@ -33,7 +33,7 @@ jobs:
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install audit tools
@@ -61,7 +61,7 @@ jobs:
         run: |
           bash audit-runtime-size.sh "$RUNNER_TEMP/sdk/wpe-sdk" | tee "$RUNNER_TEMP/wpe-size-${{ matrix.arch }}.tsv"
           grep -q '^potential_savings_bytes[[:space:]]' "$RUNNER_TEMP/wpe-size-${{ matrix.arch }}.tsv"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wpe-runtime-size-${{ matrix.arch }}
           path: ${{ runner.temp }}/wpe-size-${{ matrix.arch }}.tsv

@@ -3,11 +3,25 @@ set -euo pipefail
 
 ROOT="${1:?usage: audit-runtime-size.sh <extracted-sdk-root>}"
 [ -d "$ROOT" ] || { echo "not a directory: $ROOT" >&2; exit 2; }
+# In particular, a missing readelf must not classify every file as non-ELF.
+for tool in readelf strip stat cp find mktemp python3 rm; do
+  command -v "$tool" >/dev/null 2>&1 || {
+    echo "required audit tool not found: $tool" >&2
+    exit 2
+  }
+done
+ROOT="$(cd -- "$ROOT" && pwd -P)"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 rows="$tmp/rows.tsv"
 : > "$rows"
+# Process-substitution failures do not propagate through a while loop. Complete
+# traversal first so a partial inventory cannot produce a successful report.
+if ! find "$ROOT" -type f -print0 > "$tmp/files"; then
+  echo "failed to enumerate SDK files: $ROOT" >&2
+  exit 4
+fi
 
 while IFS= read -r -d '' file; do
   if ! readelf -h "$file" >/dev/null 2>&1; then
@@ -25,7 +39,7 @@ while IFS= read -r -d '' file; do
   after="$(stat -c%s "$copy")"
   savings=$((before - after))
   printf '%s\t%s\t%s\t%s\n' "$before" "$after" "$savings" "$rel" >> "$rows"
-done < <(find "$ROOT" -type f -print0)
+done < "$tmp/files"
 
 python3 - "$rows" <<'PY'
 from pathlib import Path
@@ -35,6 +49,9 @@ rows = []
 for line in Path(sys.argv[1]).read_text().splitlines():
     before, after, savings, path = line.split("\t", 3)
     rows.append((int(before), int(after), int(savings), path))
+
+if not rows:
+    sys.exit("no ELF files found in SDK; refusing an empty size measurement")
 
 rows.sort(key=lambda r: (-r[2], r[3]))
 total_before = sum(r[0] for r in rows)
