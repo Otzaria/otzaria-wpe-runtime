@@ -69,6 +69,16 @@ edit("WebCore/platform/libwpe/PlatformPasteboardLibWPE.cpp",
      "    String returnValue({ string.data, length });",
      "    auto returnValue = String::fromUTF8WithLatin1Fallback(unsafeMakeSpan(string.data, length));")
 
+# A clipboard with no text must not replace an existing selection with nothing.
+edit("WebCore/editing/Editor.cpp",
+     "    String text = readPlainTextFromPasteboard(pasteboard);\n",
+     """    String text = readPlainTextFromPasteboard(pasteboard);
+#if PLATFORM(WPE)
+    if (text.isEmpty())
+        return;
+#endif
+""")
+
 # This symbol is a capability flag for embedders deciding whether to expose the
 # system clipboard through libwpe. It pairs the backend with the gesture policy.
 edit("WebKit/UIProcess/API/glib/WebKitWebView.cpp",
