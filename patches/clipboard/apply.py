@@ -51,6 +51,36 @@ for relative in ("WebCore/Modules/async-clipboard/Clipboard.cpp", "WebCore/editi
         return UserGestureIndicator::processingUserGesture();
 #endif""")
 
+# WPE 2.48 ships the asynchronous API disabled, so navigator.clipboard would not
+# exist. Newer WebKit enables it for WPE. Reading still needs an embedder's opt-in.
+async_clipboard = """AsyncClipboardAPIEnabled:
+  type: bool
+  status: mature
+  humanReadableName: "Async clipboard API"
+  humanReadableDescription: "Enable the async clipboard API"
+  defaultValue:
+    WebKitLegacy:
+      default: false
+    WebKit:
+      "PLATFORM(COCOA) || PLATFORM(GTK)" : true
+"""
+edit("WTF/Scripts/Preferences/UnifiedWebPreferences.yaml", async_clipboard,
+     async_clipboard.replace("PLATFORM(GTK)", "PLATFORM(GTK) || PLATFORM(WPE)"))
+
+# This backend holds text only. Reject other items instead of reporting a write
+# that never reached the clipboard.
+edit("WebCore/Modules/async-clipboard/Clipboard.cpp",
+     "    m_pasteboard->writeCustomData(WTFMove(customData));\n",
+     """#if PLATFORM(WPE)
+    if (customData.size() != 1 || customData.first().readString(textPlainContentTypeAtom()).isNull()) {
+        reject();
+        return;
+    }
+#endif
+
+    m_pasteboard->writeCustomData(WTFMove(customData));
+""")
+
 edit("WebCore/platform/libwpe/PasteboardLibWPE.cpp",
      '#include "NotImplemented.h"', '#include "NotImplemented.h"\n#include "PasteboardCustomData.h"')
 edit("WebCore/platform/libwpe/PasteboardLibWPE.cpp",
