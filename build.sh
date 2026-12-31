@@ -151,6 +151,9 @@ grep -q 'webkit_otzaria_web_view_print_to_pdf' \
 echo "==> restoring WPE native context-menu dispatch"
 python3 "${SCRIPT_DIR}/patches/context-menu/apply.py" "${WEBKIT_SRC}"
 
+echo "==> enabling WPE native text clipboard"
+python3 "${SCRIPT_DIR}/patches/clipboard/apply.py" "${WEBKIT_SRC}"
+
 # ---- DEVELOPER_MODE מוסיף add_subdirectory(flatpak) ו-add_subdirectory(PerformanceTests) ----
 # שני התיקיות האלה חסרות ב-tarball הרשמי של WPE (לא נחוצות לבנייה עצמה) —
 # placeholder ריק מספיק כדי ש-CMake לא ייכשל.

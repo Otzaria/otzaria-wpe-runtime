@@ -110,6 +110,12 @@ jobs:
           useradd --create-home wpe-probe
           runuser -u wpe-probe -- dbus-run-session -- bash "$GITHUB_WORKSPACE/patches/context-menu/test.sh"
 
+      - name: Test clipboard access and native text editing
+        env:
+          PKG_CONFIG_PATH: /opt/wpe-sdk/lib/pkgconfig
+          LD_LIBRARY_PATH: /opt/wpe-sdk/lib
+        run: runuser -u wpe-probe -- dbus-run-session -- bash "$GITHUB_WORKSPACE/patches/clipboard/test.sh"
+
       - name: אריזת ה-SDK ל-tar.zst
         run: |
           set -eux
