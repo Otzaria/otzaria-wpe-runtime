@@ -92,6 +92,15 @@ jobs:
       - name: בנייה
         run: bash build.sh
 
+      - name: Test native context menus and subsequent mouse input
+        env:
+          PKG_CONFIG_PATH: /opt/wpe-sdk/lib/pkgconfig
+          LD_LIBRARY_PATH: /opt/wpe-sdk/lib
+        run: |
+          apt-get install -y --no-install-recommends dbus
+          useradd --create-home wpe-probe
+          runuser -u wpe-probe -- dbus-run-session -- bash "$GITHUB_WORKSPACE/patches/context-menu/test.sh"
+
       - name: אריזת ה-SDK ל-tar.zst
         run: |
           set -eux
