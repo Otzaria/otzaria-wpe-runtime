@@ -78,8 +78,8 @@ jobs:
       - name: checkout
         uses: actions/checkout@v7
 
-      - name: מטמון ccache
-        uses: actions/cache@v6
+      - name: שחזור מטמון ccache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/.ccache
           # מפתח ייחודי לכל ריצה => תמיד נשמר מטמון חדש; restore מושך את האחרון.
@@ -91,6 +91,15 @@ jobs:
 
       - name: בנייה
         run: bash build.sh
+
+      # שמירה מפורשת: actions/cache שומר רק כשה-job כולו מצליח, ואז כשל בבדיקה
+      # או עצירה ב-NINJA_TIMEOUT היו מאבדים שעות של קומפילציה.
+      - name: שמירת מטמון ccache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: wpe-ccache-${{ matrix.arch }}-${{ env.WPE_WEBKIT_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Test native context menus and subsequent mouse input
         env:
